@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ritual AI Agent Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+<style>
+:root{
+  --bg:#020806;
+  --card:#071c13;
+  --green:#23ff9a;
+  --red:#ff5c5c;
+  --muted:#9fbfb2;
+  --border:rgba(35,255,154,.25);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter,sans-serif;
+  background:radial-gradient(circle at top,#0f3324,transparent 60%),var(--bg);
+  color:#eafff7;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Background Animation */
+.bg-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+}
+.floating-symbol {
+  position: absolute;
+  color: var(--green);
+  opacity: 0.03;
+  user-select: none;
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.05; }
+  90% { opacity: 0.05; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+.app{max-width:1100px;margin:auto;padding:30px 20px 60px; position: relative; z-index: 1;}
+
+.logo-container { text-align: center; margin-bottom: 10px; }
+.logo-img {
+  width: 80px; height: 80px; border-radius: 50%;
+  border: 2px solid var(--green);
+  box-shadow: 0 0 20px rgba(35,255,154,0.2);
+  object-fit: cover;
+}
+
+h1{ font-family:Space Grotesk; text-align:center; color:var(--green); margin-top: 10px; }
+.subtitle{text-align:center;color:var(--muted);font-size:14px;margin-bottom:20px}
+
+.controls{
+  display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:20px;
+}
+select,button,textarea{
+  padding:10px 16px; border-radius:20px; background:#0b261c;
+  color:#eafff7; border:1px solid var(--border); font-family:Inter;
+  cursor:pointer; transition: .2s;
+}
+button:hover{ background: rgba(35,255,154,0.1); }
+button.primary{ background:var(--green); color:#02150d; font-weight: 600; }
+button.primary:hover{ background: #1be085; }
+
+.questions{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:12px; margin-bottom:25px;
+}
+.q{
+  padding:14px; border-radius:14px; background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.1); cursor:pointer; transition:.25s; font-size: 14px;
+}
+.q:hover{border-color:var(--green);transform:translateY(-2px);background:rgba(35,255,154,.05);}
+
+.compare{
+  display:grid; grid-template-columns:1fr 1fr; gap:22px;
+}
+.card{
+  background:linear-gradient(180deg,#0b2a1d,var(--card));
+  border:1px solid var(--border); border-radius:18px; padding:22px;
+  opacity:0; transform:translateY(16px) scale(.98);
+  transition:.45s cubic-bezier(.2,.8,.2,1);
+}
+.card.show{opacity:1;transform:none}
+.card h2{font-family:Space Grotesk; margin-top:0;}
+.point{
+  margin-top:10px; padding:10px 12px; border-radius:12px;
+  background:rgba(255,255,255,.04); font-size:14px; line-height: 1.4;
+}
+
+.summary{
+  margin-top:25px; background:#061b14; border:1px solid var(--border);
+  border-radius:16px; padding:18px; font-size:15px; line-height: 1.5;
+  opacity:0; transition:.35s;
+}
+.summary.show{opacity:1}
+
+/* CHART STYLES */
+.chart-box {
+  margin-top: 25px;
+  background: linear-gradient(180deg, #0b261c, #020806);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 25px;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: .5s cubic-bezier(.2,.8,.2,1);
+  display: none;
+}
+.chart-box.visible { display: block; opacity: 1; transform: translateY(0); }
+.chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.chart-title { font-family: Space Grotesk; font-size: 18px; color: var(--muted); }
+.chart-row { display: flex; align-items: center; margin-bottom: 15px; }
+.chart-label { width: 140px; font-size: 14px; font-weight: 600; }
+.chart-track { flex-grow: 1; height: 28px; background: rgba(255,255,255,0.05); border-radius: 8px; overflow: hidden; position: relative; }
+.chart-bar {
+  height: 100%; width: 0%; transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 10px;
+  font-size: 12px; font-weight: 700; color: #020806; white-space: nowrap;
+}
+.bar-normal { background: var(--red); box-shadow: 0 0 10px rgba(255, 92, 92, 0.4); }
+.bar-ritual { background: var(--green); box-shadow: 0 0 15px rgba(35, 255, 154, 0.4); }
+
+.feedback{
+  margin-top:40px; border:1px solid var(--border); border-radius:16px;
+  padding:20px; background: linear-gradient(90deg, #061b14, #020806);
+}
+.feedback strong { color: var(--green); display: block; margin-bottom: 10px; }
+.feedback textarea{
+  width:100%; min-height:80px; border-radius:12px; margin-bottom:12px;
+  background: rgba(0,0,0,0.3); resize: vertical;
+}
+.feedback-footer { display: flex; align-items: center; gap: 15px; }
+.feedback small{color:var(--green); font-weight: 500; opacity: 0; transition: opacity .3s;}
+.feedback small.visible { opacity: 1; }
+
+footer{
+  margin-top:30px; text-align:center; font-size:12px; color:var(--muted);
+}
+
+@media(max-width:800px){
+  .compare{grid-template-columns:1fr}
+  .chart-row { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .chart-track { width: 100%; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="bg-container" id="bgAnimate"></div>
+
+<div class="app" id="appContent">
+
+<div class="logo-container">
+  <img src="https://i.postimg.cc/mghF88WQ/images-(20).jpg" alt="Ritual Logo" class="logo-img">
+</div>
+
+<h1>Ritual AI Agent Simulator</h1>
+<div class="subtitle">
+An educational comparison between traditional agents and Ritual-style AI agents.
+</div>
+
+<div class="controls">
+  <select id="category"></select>
+  <button id="modeBtn" onclick="toggleMode()">Basic Mode</button>
+  <button onclick="shareX()">Share on X</button>
+  <button onclick="shareImage()">Download Full Page</button>
+</div>
+
+<div class="questions" id="questions"></div>
+
+<div class="compare">
+  <div class="card" id="normal">
+    <h2>Normal Agent</h2>
+    <div class="point" id="n1"></div>
+    <div class="point" id="n2"></div>
+    <div class="point" id="n3"></div>
+  </div>
+  <div class="card" id="ritual">
+    <h2>Ritual AI Agent</h2>
+    <div class="point" id="r1"></div>
+    <div class="point" id="r2"></div>
+    <div class="point" id="r3"></div>
+  </div>
+</div>
+
+<div class="summary" id="summary">Select a question to begin.</div>
+
+<div class="chart-box" id="chartBox">
+  <div class="chart-header">
+    <span class="chart-title">Success Probability & Capability</span>
+    <button onclick="downloadChart()" style="font-size:12px; padding: 6px 12px;">Download Analysis</button>
+  </div>
+  <div class="chart-row">
+    <div class="chart-label" style="color:var(--red)">Normal Agent</div>
+    <div class="chart-track">
+      <div class="chart-bar bar-normal" id="barNormal">0%</div>
+    </div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-label" style="color:var(--green)">Ritual Agent</div>
+    <div class="chart-track">
+      <div class="chart-bar bar-ritual" id="barRitual">0%</div>
+    </div>
+  </div>
+</div>
+
+<div class="feedback">
+  <strong>❖ Community Feedback</strong>
+  <textarea id="fb" placeholder="Share your thoughts on Ritual Agents..."></textarea>
+  <div class="feedback-footer">
+    <button class="primary" onclick="submitFeedback()">Submit Thoughts</button>
+    <small id="fbMsg"></small>
+  </div>
+</div>
+
+<footer>
+Educational visualization only. No live agents or on-chain execution.
+</footer>
+</div>
+
+<script>
+// --- Background Animation ---
+function createFloatingSymbols() {
+  const container = document.getElementById('bgAnimate');
+  const count = 15; 
+  for(let i=0; i<count; i++){
+    const s = document.createElement('div');
+    s.innerText = '❖';
+    s.className = 'floating-symbol';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.fontSize = (Math.random() * 20 + 20) + 'px';
+    s.style.animationDuration = (Math.random() * 10 + 10) + 's';
+    s.style.animationDelay = (Math.random() * 10) * -1 + 's';
+    container.appendChild(s);
+  }
+}
+createFloatingSymbols();
+
+// --- Core Logic ---
+const clickSound=new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAA=");
+const stats=JSON.parse(localStorage.getItem("ritual_stats")||'{"views":0}');
+function track(){stats.views++;localStorage.setItem("ritual_stats",JSON.stringify(stats));}
+
+let MODE="basic";
+let CURRENT_ITEM = null;
+
+// DATA
+const DATA = {
+  "How Agents Execute": [
+    {q:"Can an agent wait before taking action?",basic:{n:["❌ Acts immediately","❌ No patience","❌ Reactive only"],r:["✅ Can wait","✅ Observes first","✅ Intelligent timing"],sum:"Ritual agents can reason and wait, while normal agents just react."},adv:{n:["Behaves like a switch","Executes instantly","No timing logic"],r:["Behaves like a human","Observes situation","Acts only when sensible"],sum:"Example: Price spikes. Normal agent sells instantly. Ritual agent waits to see trend."}},
+    {q:"Can an agent pause and continue?",basic:{n:["❌ Runs once","❌ Cannot pause","❌ One-shot"],r:["✅ Can pause","✅ Resumes later","✅ Multi-step"],sum:"Ritual agents can handle interruptions and resume intelligently."},adv:{n:["Executes all in one go","Cannot stop midway","Rigid flow"],r:["Starts task","Pauses for info","Continues when ready"],sum:"Example: Market unstable. Ritual agent pauses and resumes later."}},
+    {q:"Does the agent remember history?",basic:{n:["❌ No memory","❌ Isolated run","❌ Forgets"],r:["✅ Remembers history","✅ Learns","✅ Contextual"],sum:"Ritual agents keep memory to improve decisions over time."},adv:{n:["Forgets after run","Each run isolated","No learning"],r:["Keeps state","Avoids repeats","Better long-term"],sum:"Example: Strategy failed yesterday? Ritual agent remembers and adapts."}},
+    {q:"Can an agent decide not to act?",basic:{n:["❌ Always executes","❌ Forced action","❌ Risky"],r:["✅ Can skip action","✅ Assesses risk","✅ Safe inaction"],sum:"Sometimes the best action is no action. Ritual agents know this."},adv:{n:["Follows strict steps","Acts even if risky","Blind execution"],r:["Evaluates intent","Can reject action","Prioritizes safety"],sum:"Example: Data unclear. Normal agent forces trade. Ritual agent waits."}},
+    {q:"Can an agent adapt to failure?",basic:{n:["❌ Same behavior","❌ Static logic","❌ Repeats error"],r:["✅ Adjusts behavior","✅ Dynamic logic","✅ Self-correcting"],sum:"Ritual agents evaluate results and adjust future actions."},adv:{n:["Repeats same logic","Ignores outcomes","No adaptation"],r:["Evaluates results","Modifies params","Evolves strategy"],sum:"Example: Loss due to volatility? Ritual agent reduces exposure next time."}}
+  ],
+  "Data & Awareness": [
+    {q:"Can the agent see real-world data?",basic:{n:["❌ On-chain only","❌ Blind to world","❌ Isolated"],r:["✅ Verified off-chain","✅ Real signals","✅ Hybrid awareness"],sum:"Ritual agents connect crypto with real-world events."},adv:{n:["Only sees blockchain","Cannot read news","Data siloed"],r:["Accesses real-world","Verified compute","Broader context"],sum:"Example: Regulatory news drops. Ritual agent considers it before acting."}},
+    {q:"Can the agent understand trends?",basic:{n:["❌ Raw data only","❌ Numbers only","❌ Instant reaction"],r:["✅ Understands patterns","✅ Sees trends","✅ Analyzes history"],sum:"Normal agents see dots; Ritual agents connect them."},adv:{n:["Reacts to points","No recognition","Noise sensitive"],r:["Analyzes time-series","Filters noise","Recognizes setup"],sum:"Example: Price spike. Ritual agent checks if it's noise or trend."}},
+    {q:"Can the agent monitor 24/7?",basic:{n:["❌ One-time run","❌ Trigger only","❌ Dormant"],r:["✅ Continuous monitor","✅ Always active","✅ 24/7 Watch"],sum:"Ritual agents don't just act; they watch."},adv:{n:["Acts once per trigger","Sleeps between","Misses context"],r:["Continuously observes","Updates understanding","Proactive"],sum:"Example: Ritual agent watches market 24/7 instead of waiting for a poke."}},
+    {q:"Can the agent react to news?",basic:{n:["❌ No awareness","❌ Code only","❌ Ignorant"],r:["✅ Context-aware","✅ Reads signals","✅ External info"],sum:"Ritual agents can factor in social signals and news."},adv:{n:["Cannot read social","Blind to sentiment","Math only"],r:["Factors external info","Sentiment analysis","Holistic view"],sum:"Example: Protocol exploit news. Ritual agent halts trading automatically."}},
+    {q:"Can the agent wait for confirmation?",basic:{n:["❌ Acts on first signal","❌ Hasty","❌ Premature"],r:["✅ Waits for confirm","✅ Verifies signal","✅ Patient"],sum:"Ritual agents wait for signal strength before committing."},adv:{n:["Treats all signals equal","No double-check","Jumps gun"],r:["Waits for strength","Cross-references","Reduces false positives"],sum:"Example: Waits for multiple confirmations instead of one tweet."}}
+  ],
+  "Advanced Reasoning": [
+    {q:"Why is asynchronous important?",basic:{n:["❌ Instant only","❌ Atomic only","❌ Single block"],r:["✅ Works across time","✅ Long duration","✅ Multi-block"],sum:"Real reasoning takes time. Ritual agents operate across time."},adv:{n:["Limited to block time","Fast but shallow","Synchronous"],r:["Days/Weeks operation","Deep processing","Asynchronous"],sum:"Example: Strategy monitors volatility over days, not seconds."}},
+    {q:"Can the agent change its mind?",basic:{n:["❌ Decision final","❌ Cannot cancel","❌ Committed"],r:["✅ Can revise","✅ Flexible","✅ Updates plan"],sum:"Ritual agents can change their mind as data changes."},adv:{n:["Cannot change sent tx","Rigid path","Locked in"],r:["Updates decision","Cancels if invalid","Dynamic"],sum:"Example: Sentiment flips. Ritual agent cancels planned action."}},
+    {q:"Can the agent understand intent?",basic:{n:["❌ Literal instructions","❌ Robotic","❌ Strict steps"],r:["✅ Optimizes goals","✅ Intent-based","✅ Outcome focused"],sum:"Ritual agents understand 'Make money' vs 'Buy Token X'."},adv:{n:["Requires precise steps","No deviation","Dumb execution"],r:["Understands outcome","Finds best path","Handles ambiguity"],sum:"Example: User says 'reduce risk'. Agent finds best way to do it."}},
+    {q:"Can the agent operate long-term?",basic:{n:["❌ Short-lived","❌ Transaction based","❌ Ephemeral"],r:["✅ Long-lived","✅ Persistent","✅ Autonomous"],sum:"Ritual agents can run autonomously for months."},adv:{n:["Needs re-trigger","Dies after run","Manual restart"],r:["Runs in background","Self-sustaining","Low maintenance"],sum:"Example: Investment strategy runs for months without input."}},
+    {q:"Can the agent prove decisions?",basic:{n:["❌ No verification","❌ Trust me bro","❌ Opaque"],r:["✅ Verifiable compute","✅ Crypto proofs","✅ Transparent"],sum:"Ritual agents produce cryptographic proofs of their logic."},adv:{n:["Black box","Blind trust","Unverifiable"],r:["Verifiable results","On-chain proof","Trustless"],sum:"Example: AI inference checked via crypto proofs."}}
+  ]
+};
+
+const cat=document.getElementById("category");
+const qBox=document.getElementById("questions");
+
+Object.keys(DATA).forEach(c=>{
+  const o=document.createElement("option");
+  o.value=c;o.innerText=c;
+  cat.appendChild(o);
+});
+cat.onchange=()=>load(cat.value);
+
+function load(c){
+  qBox.innerHTML="";
+  DATA[c].forEach((item, index)=>{
+    const d=document.createElement("div");
+    d.className="q";
+    d.innerText=item.q;
+    d.onclick=()=>show(c, index); 
+    qBox.appendChild(d);
+  });
+}
+
+function toggleMode(){
+  clickSound.play();
+  MODE=MODE==="basic"?"advanced":"basic";
+  document.getElementById("modeBtn").innerText=MODE==="basic"?"Basic Mode":"Advanced Mode";
+  if(CURRENT_ITEM) renderCards();
+}
+
+function show(category, index){
+  clickSound.play();
+  track();
+  CURRENT_ITEM = DATA[category][index];
+  
+  normal.classList.remove("show");
+  ritual.classList.remove("show");
+  summary.classList.remove("show");
+  
+  // Reset Chart
+  document.getElementById("chartBox").classList.remove("visible");
+  document.getElementById("barNormal").style.width = "0%";
+  document.getElementById("barRitual").style.width = "0%";
+
+  setTimeout(()=>{
+    renderCards();
+    renderChart();
+  }, 100);
+}
+
+function renderCards(){
+  if(!CURRENT_ITEM) return;
+  const data = MODE === "basic" ? CURRENT_ITEM.basic : CURRENT_ITEM.adv;
+  n1.innerText = data.n[0]||""; n2.innerText = data.n[1]||""; n3.innerText = data.n[2]||"";
+  r1.innerText = data.r[0]||""; r2.innerText = data.r[1]||""; r3.innerText = data.r[2]||"";
+  summary.innerText = data.sum;
+  normal.classList.add("show");
+  ritual.classList.add("show");
+  summary.classList.add("show");
+}
+
+function renderChart() {
+  const box = document.getElementById("chartBox");
+  box.classList.add("visible");
+  const normalPct = Math.floor(Math.random() * 40) + 25; 
+  const ritualPct = 100;
+  const barN = document.getElementById("barNormal");
+  const barR = document.getElementById("barRitual");
+  barN.innerText = normalPct + "% Success";
+  barR.innerText = ritualPct + "% Capable";
+  setTimeout(() => {
+    barN.style.width = normalPct + "%";
+    barR.style.width = ritualPct + "%";
+  }, 100);
+}
+
+function downloadChart() {
+  html2canvas(document.getElementById("chartBox"), {backgroundColor: "#061b14", scale: 2})
+  .then(c => {
+    const a = document.createElement("a");
+    a.download = "ritual-agent-analysis.png";
+    a.href = c.toDataURL();
+    a.click();
+  });
+}
+
+function shareImage(){
+  html2canvas(document.getElementById("appContent"),{backgroundColor:"#020806",scale:2})
+  .then(c=>{
+    const a=document.createElement("a");
+    a.download="ritual-agent-simulator-full.png";
+    a.href=c.toDataURL();
+    a.click();
+  });
+}
+
+// UPDATED X SHARE FUNCTION
+function shareX(){
+  const text = `Analyzing AI Agent Capabilities with Ritual Simulator.
+
+Ritual Agents: 100% Capable
+Traditional Agents: Limited Scope
+
+@joshsimenhoff
+@Jez_Cryptoz @0xMadScientist @dunken9718 @cryptooflashh @Majorproject5 @BunsDev
+
+#Ritualnet #RitualCommunity #gRitual`;
+  
+  window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text));
+}
+
+function submitFeedback(){
+  const box=document.getElementById("fb");
+  const msg=document.getElementById("fbMsg");
+  if(!box.value.trim()) return;
+  let all=JSON.parse(localStorage.getItem("ritual_feedback_list")||"[]");
+  all.push({date:new Date().toISOString(),text:box.value});
+  localStorage.setItem("ritual_feedback_list",JSON.stringify(all));
+  msg.innerText="✓ Thanks! Saved locally.";
+  msg.classList.add("visible");
+  box.value="";
+  setTimeout(()=>msg.classList.remove("visible"),4000);
+}
+
+load(Object.keys(DATA)[0]);
+</script>
+</body>
+</html>
